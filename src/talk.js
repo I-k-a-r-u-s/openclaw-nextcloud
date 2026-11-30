@@ -237,25 +237,27 @@ export const Talk = {
       console.error("File ID lookup error:", e.message);
     }
 
-    // Share in conversation if fileId found
+    // Share the uploaded file into the conversation via the Files Sharing API
+    // (shareType 10 = Talk conversation, shareWith = room token).
+    // The legacy spreed /chat/{token}/share endpoint expects objectType "files"
+    // and returns HTTP 400 {"error":"object"} on Talk 20+ / Nextcloud 31+.
     let shared = false;
-    if (fileId !== "unknown") {
-      try {
-        await request(`/ocs/v2.php/apps/spreed/api/v1/chat/${token}/share`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            objectType: "file",
-            objectId: String(fileId),
-          }),
-        });
-        shared = true;
-      } catch (e) {
-        console.error("Share in conversation error:", e.message);
-      }
+    try {
+      await request("/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          path: `/Talk/${filePath}`,
+          shareType: 10,
+          shareWith: token,
+        }),
+      });
+      shared = true;
+    } catch (e) {
+      console.error("Share in conversation error:", e.message);
     }
 
     return {

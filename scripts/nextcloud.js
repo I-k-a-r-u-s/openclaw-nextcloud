@@ -19123,23 +19123,22 @@ var Talk = {
       console.error("File ID lookup error:", e.message);
     }
     let shared = false;
-    if (fileId !== "unknown") {
-      try {
-        await request(`/ocs/v2.php/apps/spreed/api/v1/chat/${token}/share`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json"
-          },
-          body: JSON.stringify({
-            objectType: "file",
-            objectId: String(fileId)
-          })
-        });
-        shared = true;
-      } catch (e) {
-        console.error("Share in conversation error:", e.message);
-      }
+    try {
+      await request("/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          path: `/Talk/${filePath}`,
+          shareType: 10,
+          shareWith: token
+        })
+      });
+      shared = true;
+    } catch (e) {
+      console.error("Share in conversation error:", e.message);
     }
     return {
       token,
