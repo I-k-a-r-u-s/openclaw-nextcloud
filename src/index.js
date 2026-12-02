@@ -12,10 +12,24 @@ import { Deck } from "./deck.js";
 import { output, errorOutput } from "./utils.js";
 import { validateConfig } from "./config.js";
 
+/**
+ * Resolve body content from --content or --content-file. The file form lets
+ * callers hand multi-line content (Markdown tables with `|`, quotes, `>`)
+ * without any shell quoting at all: write the file, pass its path.
+ */
+async function resolveContent(values) {
+  if (values["content-file"]) {
+    const fs = await import("node:fs");
+    return fs.readFileSync(values["content-file"], "utf8");
+  }
+  return values.content;
+}
+
 const COMMON_OPTIONS = {
   id: { type: "string" },
   title: { type: "string" },
   content: { type: "string" },
+  "content-file": { type: "string" },
   category: { type: "string" },
   name: { type: "string" },
   path: { type: "string" },
@@ -238,8 +252,9 @@ async function handleFiles(subCommand, values) {
     }
     case "upload": {
       if (!values.path) throw new Error("Missing --path");
-      if (values.content === undefined) throw new Error("Missing --content");
-      output(await Files.upload(values.path, values.content));
+      const content = await resolveContent(values);
+      if (content === undefined) throw new Error("Missing --content or --content-file");
+      output(await Files.upload(values.path, content));
       break;
     }
     case "get": {
@@ -617,12 +632,15 @@ async function handleTalk(subCommand, values) {
     case "upload-file": {
       if (!values.token) throw new Error("Missing --token");
       if (!values.file) throw new Error("Missing --file");
-      if (values.content === undefined) throw new Error("Missing --content");
+      const content = await resolveContent(values);
+      if (content === undefined) {
+        throw new Error("Missing --content or --content-file");
+      }
       output(
         await Talk.uploadFileToConversation(
           values.token,
           values.file,
-          values.content,
+          content,
         ),
       );
       break;
